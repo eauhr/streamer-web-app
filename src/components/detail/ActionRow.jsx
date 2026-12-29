@@ -4,7 +4,7 @@ import { useToast } from '@/components/ui/use-toast';
 import useStore from '@/hooks/useStore';
 import { listStore, reactionStore } from '@/lib/storage';
 
-function IconAction({ label, pressed, onClick, children }) {
+function IconAction({ label, pressed = false, onClick, children }) {
   return (
     <button type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
       className={`icon-btn ${pressed ? 'border-white bg-white text-black hover:bg-white/90' : ''}`}>

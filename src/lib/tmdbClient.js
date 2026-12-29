@@ -12,7 +12,10 @@ async function get(path, params = {}) {
     if (v != null && v !== '') url.searchParams.set(k, String(v));
   });
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`TMDB ${res.status}`);
+  if (!res.ok) {
+    const error = Object.assign(new Error(`TMDB ${res.status}`), { status: res.status });
+    throw error;
+  }
   return res.json();
 }
 

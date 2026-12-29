@@ -15,7 +15,10 @@ function write(key, value) {
   return true;
 }
 const safeStorageRead = (storage, key) => {
-  try { return window[storage].getItem(key); } catch { return null; }
+  try {
+    const target = storage === 'sessionStorage' ? window.sessionStorage : window.localStorage;
+    return target.getItem(key);
+  } catch { return null; }
 };
 const same = (a, type, id) => a.type === type && String(a.id) === String(id);
 
@@ -82,30 +85,39 @@ export const providerStore = {
 // Provider reports are local hints, not a guaranteed cross-origin health check.
 // Playback success can be detected only for providers that send player events;
 // users can also report availability and ad experience manually.
-export const sourceAdvisor = {
-  getBest(type, id, providerIds) {
-    const ratings = read(KEYS.sourceRatings, {})[`${type}:${id}`] || {};
-    const ranked = providerIds
-      .map((providerId, order) => {
-        const rating = ratings[providerId] || { works: 0, unavailable: 0, adReports: 0 };
-        const attempts = rating.works + rating.unavailable;
-        const reliability = (rating.works + 1) / (attempts + 2);
-        const adPenalty = rating.adReports / Math.max(1, rating.works + rating.adReports);
-        return { providerId, order, score: reliability - adPenalty * 0.3 };
-      })
-      .sort((a, b) => b.score - a.score || a.order - b.order);
-    return ranked[0]?.providerId || providerIds[0] || null;
-  },
-  report(type, id, providerId, kind) {
+export function createSourceAdvisor({ readRatings, writeRatings }) {
+  return {
+    getBest(type, id, providerIds) {
+      const ratings = readRatings(`${type}:${id}`) || {};
+      const ranked = providerIds
+        .map((providerId, order) => {
+          const rating = ratings[providerId] || { works: 0, unavailable: 0, adReports: 0 };
+          const attempts = rating.works + rating.unavailable;
+          const reliability = (rating.works + 1) / (attempts + 2);
+          const adPenalty = rating.adReports / Math.max(1, rating.works + rating.adReports);
+          return { providerId, order, score: reliability - adPenalty * 0.4 };
+        })
+        .sort((a, b) => b.score - a.score || a.order - b.order);
+      return ranked[0]?.providerId || providerIds[0] || null;
+    },
+    report(type, id, providerId, kind) {
+      const key = `${type}:${id}`;
+      const ratings = { ...(readRatings(key) || {}) };
+      const rating = { works: 0, unavailable: 0, adReports: 0, ...ratings[providerId] };
+      if (kind === 'works') rating.works += 1;
+      if (kind === 'unavailable') rating.unavailable += 1;
+      if (kind === 'ads') rating.adReports += 1;
+      ratings[providerId] = rating;
+      writeRatings(key, ratings);
+    },
+  };
+}
+
+export const sourceAdvisor = createSourceAdvisor({
+  readRatings: (key) => read(KEYS.sourceRatings, {})[key] || {},
+  writeRatings: (key, ratings) => {
     const all = read(KEYS.sourceRatings, {});
-    const key = `${type}:${id}`;
-    const itemRatings = all[key] || {};
-    const rating = itemRatings[providerId] || { works: 0, unavailable: 0, adReports: 0 };
-    if (kind === 'works') rating.works += 1;
-    if (kind === 'unavailable') rating.unavailable += 1;
-    if (kind === 'ads') rating.adReports += 1;
-    itemRatings[providerId] = rating;
-    all[key] = itemRatings;
+    all[key] = ratings;
     write(KEYS.sourceRatings, all);
   },
-};
+});

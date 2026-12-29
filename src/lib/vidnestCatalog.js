@@ -37,7 +37,10 @@ async function request(type, params) {
   });
 
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`VidNest catalog ${response.status}`);
+  if (!response.ok) {
+    const error = Object.assign(new Error(`VidNest catalog ${response.status}`), { status: response.status });
+    throw error;
+  }
   return response.json();
 }
 
@@ -53,8 +56,7 @@ export async function vidnestSearch(query, page = 1) {
   const responses = [
     { result: moviesResult, type: 'movie' },
     { result: tvResult, type: 'tv' },
-  ].filter(({ result }) => result.status === 'fulfilled')
-    .map(({ result, type }) => ({ data: result.value, type }));
+  ].flatMap(({ result, type }) => result.status === 'fulfilled' ? [{ data: result.value, type }] : []);
   if (!responses.length) throw new Error('VidNest catalog search failed');
 
   const items = responses.flatMap(({ data, type }) => (data.data || [])

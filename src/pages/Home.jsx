@@ -8,6 +8,7 @@ import PosterCard from '@/components/media/PosterCard';
 import LandscapeCard from '@/components/media/LandscapeCard';
 import TrailerCard from '@/components/media/TrailerCard';
 
+/** @param {import('@tanstack/react-query').QueryKey} key @param {() => Promise<any>} fn */
 const useRow = (key, fn) => useQuery({ queryKey: key, queryFn: fn });
 
 export default function Home() {

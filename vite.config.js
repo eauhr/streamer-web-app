@@ -1,17 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { fileURLToPath } from 'node:url'
+import { cacheControlFor, fetchTmdbUpstream, getProxyPath, isAllowedTmdbPath } from './api/tmdb/proxy.js'
 
 const srcDirectory = fileURLToPath(new URL('./src', import.meta.url));
-
-const ALLOWED_TMDB_PARAMS = new Set([
-  'query', 'page', 'language', 'include_adult', 'sort_by', 'with_genres',
-  'with_original_language', 'vote_count.gte', 'append_to_response',
-]);
-
-const cacheControlFor = (path) => path.startsWith('/search/')
-  ? 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600'
-  : 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
 
 function tmdbProxyPlugin({ token, apiKey }) {
   const enabled = Boolean(token || apiKey);
@@ -39,10 +31,8 @@ function tmdbProxyPlugin({ token, apiKey }) {
       return;
     }
 
-    const requestedPath = requestUrl.searchParams.get('path') || requestUrl.pathname.slice('/api/tmdb'.length);
-    const path = requestedPath.startsWith('/') ? requestedPath : `/${requestedPath}`;
-    const allowed = /^\/(?:search\/(?:multi|tv)|configuration\/languages|trending\/all\/(?:day|week)|discover\/(?:movie|tv)|genre\/(?:movie|tv)\/list|watch\/providers\/regions|person\/\d+(?:\/combined_credits)?|(?:movie|tv)\/\d+(?:\/(?:watch\/providers|recommendations))?)$/;
-    if (!allowed.test(path)) {
+    const path = getProxyPath(req, requestUrl);
+    if (!isAllowedTmdbPath(path)) {
       res.statusCode = 404;
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', 'application/json');
@@ -51,22 +41,7 @@ function tmdbProxyPlugin({ token, apiKey }) {
     }
 
     try {
-      const target = new URL(`https://api.themoviedb.org/3${path}`);
-      requestUrl.searchParams.forEach((value, key) => {
-        if (ALLOWED_TMDB_PARAMS.has(key)) {
-          if (key !== 'append_to_response' || value === 'credits,videos') {
-            target.searchParams.set(key, value);
-          }
-        }
-      });
-      if (!token && apiKey) target.searchParams.set('api_key', apiKey);
-      const upstream = await fetch(target, {
-        headers: {
-          accept: 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        signal: AbortSignal.timeout(15000),
-      });
+      const upstream = await fetchTmdbUpstream(path, requestUrl.searchParams, { token, apiKey });
       res.statusCode = upstream.status;
       res.setHeader('Content-Type', 'application/json');
       res.setHeader('Cache-Control', upstream.ok ? cacheControlFor(path) : 'no-store');

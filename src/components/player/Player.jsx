@@ -7,17 +7,24 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
   const providerId = useStore(() => providerStore.getForTitle(item.mediaType, item.id, AUTO_PROVIDER_ORDER), [item.mediaType, item.id]);
   const provider = getProvider(providerId, item.mediaType);
   const isTv = item.mediaType === 'tv';
+  const positionKey = `${item.mediaType}:${item.id}:${season}:${episode}`;
+  const position = useRef({ key: '', seconds: startAt });
+  if (position.current.key !== positionKey) position.current = { key: positionKey, seconds: startAt };
+  const positionSeconds = position.current.seconds;
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
   const src = useMemo(
-    () => provider.buildUrl({ type: item.mediaType, id: item.id, season, episode, startAt, autoplay, color: TEEV_PLAYER_COLOR }),
-    [provider.id, item.id, item.mediaType, season, episode, startAt, autoplay]
+    () => provider.buildUrl({ type: item.mediaType, id: item.id, season, episode, startAt: positionSeconds, autoplay, color: TEEV_PLAYER_COLOR }),
+    [provider.id, item.id, item.mediaType, season, episode, positionSeconds, autoplay]
   );
   const iframeRef = useRef(null);
-  const state = useRef({});
+  const state = useRef({ watched: startAt, duration: 0, lastSave: 0, ended: false, sourceReported: false });
 
   useEffect(() => {
-    state.current = { watched: startAt, duration: ((isTv ? item.episodeRuntime : item.runtime) || 45) * 60, lastSave: 0, ended: false, sourceReported: false };
+    state.current = { watched: position.current.seconds, duration: ((isTv ? item.episodeRuntime : item.runtime) || 45) * 60, lastSave: 0, ended: false, sourceReported: false };
     const save = () => {
       if (state.current.ended) return;
+      position.current.seconds = state.current.watched;
       continueStore.save({
         id: item.id, type: item.mediaType, title: item.title,
         season: isTv ? season : undefined, episode: isTv ? episode : undefined,
@@ -26,7 +33,7 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
       });
     };
     const onMessage = (e) => {
-      if (e.origin !== provider.origin) return;
+      if (e.origin !== provider.origin || e.source !== iframeRef.current?.contentWindow) return;
       const m = parsePlayerMessage(e.data);
       if (!m) return;
       if (m.event === 'viduki:all-servers-failed') {
@@ -44,11 +51,14 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
         sourceAdvisor.report(item.mediaType, item.id, provider.id, 'works');
       }
       if (m.duration) state.current.duration = m.duration;
-      if (m.currentTime != null) state.current.watched = m.currentTime;
+      if (m.currentTime != null) {
+        state.current.watched = m.currentTime;
+        position.current.seconds = m.currentTime;
+      }
       if (/end|complete/.test(m.event)) {
         state.current.ended = true;
         continueStore.remove(item.mediaType, item.id);
-        onEnded?.();
+        onEndedRef.current?.();
       } else if (/pause/.test(m.event)) {
         save();
       } else if (Date.now() - state.current.lastSave > 10000) {
@@ -64,7 +74,7 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
       window.removeEventListener('message', onMessage);
       window.removeEventListener('beforeunload', save);
     };
-  }, [src, item.mediaType, item.id, item.title, item.episodeRuntime, item.runtime, item.posterPath, item.backdropPath, season, episode, startAt, provider.id, isTv, onEnded]);
+  }, [src, item.mediaType, item.id, item.title, item.episodeRuntime, item.runtime, item.posterPath, item.backdropPath, season, episode, provider.id, isTv]);
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10">
@@ -78,9 +88,9 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
         allowFullScreen
         referrerPolicy="origin"
         onLoad={() => {
-          if (provider.id === 'vidrift' && startAt > 0) {
+          if (provider.id === 'vidrift' && position.current.seconds > 0) {
             iframeRef.current?.contentWindow?.postMessage(
-              { type: 'vidrift:resume', currentTime: startAt },
+              { type: 'vidrift:resume', currentTime: position.current.seconds },
               provider.origin
             );
           }

@@ -1,5 +1,6 @@
 import React from 'react';
 
+/** @param {{ title: string, description?: string, children?: React.ReactNode }} props */
 export default function PageHeader({ title, description, children }) {
   return (
     <div className="container-teev pb-8 pt-10 sm:pt-14">

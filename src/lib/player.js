@@ -1,5 +1,6 @@
 // Playback provider configuration. Add another provider here and switch via the Source switcher.
 export const TEEV_PLAYER_COLOR = '#E7FF4F';
+const DEFAULT_PLAYER_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';
 
 const createVidukiProvider = (tier) => ({
   id: `viduki-${tier}`,
@@ -57,6 +58,7 @@ export const PLAYER_PROVIDERS = {
     id: 'vidnest-fun',
     name: 'VidNest (Fun)',
     origin: 'https://vidnest.fun',
+    sandbox: null,
     supports: ['movie', 'tv'],
     buildUrl({ type, id, season = 1, episode = 1, startAt = 0, autoplay = true }) {
       const path = type === 'tv' ? `/tv/${id}/${season}/${episode}` : `/movie/${id}`;
@@ -152,6 +154,7 @@ export const PLAYER_PROVIDERS = {
     id: 'vidrift',
     name: 'VidRift',
     origin: 'https://embed.vidrift.net',
+    sandbox: null,
     supports: ['movie', 'tv'],
     buildUrl({ type, id, season = 1, episode = 1, autoplay = true, color }) {
       const path = type === 'tv'
@@ -229,7 +232,10 @@ export const AUTO_PROVIDER_ORDER = PROVIDER_ORDER.filter((id) => id !== 'peachif
 export const DEFAULT_PROVIDER = 'vidnest';
 export const getProvider = (id, type = null) => {
   const provider = PLAYER_PROVIDERS[id] || PLAYER_PROVIDERS[DEFAULT_PROVIDER];
-  return type && !provider.supports.includes(type) ? PLAYER_PROVIDERS[DEFAULT_PROVIDER] : provider;
+  const supported = type && !provider.supports.includes(type) ? PLAYER_PROVIDERS[DEFAULT_PROVIDER] : provider;
+  return supported.sandbox === null || supported.sandbox
+    ? supported
+    : { ...supported, sandbox: DEFAULT_PLAYER_SANDBOX };
 };
 
 // Normalizes player postMessage payloads across providers:

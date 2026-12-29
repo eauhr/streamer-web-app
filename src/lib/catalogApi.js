@@ -86,20 +86,28 @@ export const catalogApi = {
       try {
         const tmdbTrendingItems = trending.filter((item) => item.catalogSource === 'tmdb');
         const details = await Promise.allSettled(tmdbTrendingItems.slice(0, 8).map((item) => tmdbDetails(item.mediaType, item.id)));
-        const withTrailers = details
-          .filter((result) => result.status === 'fulfilled' && result.value?.trailerKey)
-          .map((result) => result.value);
+        const withTrailers = details.flatMap((result) =>
+          result.status === 'fulfilled' && result.value?.trailerKey ? [result.value] : []
+        );
         if (withTrailers.length) return withTrailers.slice(0, 10);
       } catch { /* fall back to local */ }
     }
     return CATALOG.filter((i) => i.trailerKey).slice(0, 10);
   },
   details: async (type, id) => {
-    if (tmdbEnabled()) { try { return await tmdbDetails(type, id); } catch { /* fall back to local */ } }
+    if (tmdbEnabled()) {
+      try {
+        return await tmdbDetails(type, id);
+      } catch (error) {
+        if (error.status !== 404) throw error;
+      }
+    }
     try {
       const item = await vidnestDetails(type, id);
       if (item) return item;
-    } catch { /* fall back to local */ }
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
     return find(type, id);
   },
   person: async (id) => {
@@ -144,9 +152,9 @@ export const catalogApi = {
     const enrichedResults = await Promise.allSettled(
       itemsToEnrich.map((item) => tmdbDetails(item.mediaType, item.id))
     );
-    const enrichedItems = enrichedResults
-      .filter((result) => result.status === 'fulfilled' && result.value)
-      .map((result) => result.value);
+    const enrichedItems = enrichedResults.flatMap((result) =>
+      result.status === 'fulfilled' && result.value ? [result.value] : []
+    );
 
     const enrichedItemsByKey = new Map();
     [...rankedItems, ...enrichedItems].forEach((item) => {

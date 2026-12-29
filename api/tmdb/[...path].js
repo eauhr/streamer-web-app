@@ -1,22 +1,4 @@
-const ALLOWED_PATH = /^\/(?:search\/(?:multi|tv)|configuration\/languages|trending\/all\/(?:day|week)|discover\/(?:movie|tv)|genre\/(?:movie|tv)\/list|watch\/providers\/regions|person\/\d+(?:\/combined_credits)?|(?:movie|tv)\/\d+(?:\/(?:watch\/providers|recommendations))?)$/;
-const ALLOWED_PARAMS = new Set([
-  'query', 'page', 'language', 'include_adult', 'sort_by', 'with_genres',
-  'with_original_language', 'vote_count.gte', 'append_to_response',
-]);
-
-const cacheControlFor = (path) => path.startsWith('/search/')
-  ? 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600'
-  : 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
-
-function getProxyPath(req, requestUrl) {
-  const routePath = req.query?.path;
-  if (Array.isArray(routePath) && routePath.length) return `/${routePath.join('/')}`;
-  if (typeof routePath === 'string' && routePath) return `/${routePath.replace(/^\/+/, '')}`;
-
-  const pathname = requestUrl.pathname.replace(/^\/api\/tmdb(?=\/|$)/, '');
-  if (!pathname || pathname === '/') return '/';
-  return pathname.startsWith('/') ? pathname : `/${pathname}`;
-}
+import { cacheControlFor, fetchTmdbUpstream, getProxyPath, isAllowedTmdbPath } from './proxy.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -37,7 +19,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (!ALLOWED_PATH.test(path)) {
+  if (!isAllowedTmdbPath(path)) {
     res.setHeader('Cache-Control', 'no-store');
     res.status(404).json({ error: 'TMDB endpoint not allowed' });
     return;
@@ -50,23 +32,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const target = new URL(`https://api.themoviedb.org/3${path}`);
-    requestUrl.searchParams.forEach((value, key) => {
-      if (ALLOWED_PARAMS.has(key)) {
-        if (key !== 'append_to_response' || value === 'credits,videos') {
-          target.searchParams.set(key, value);
-        }
-      }
-    });
-    if (!token && apiKey) target.searchParams.set('api_key', apiKey);
-
-    const upstream = await fetch(target, {
-      headers: {
-        accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      signal: AbortSignal.timeout(15000),
-    });
+    const upstream = await fetchTmdbUpstream(path, requestUrl.searchParams, { token, apiKey });
     res.status(upstream.status);
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', upstream.ok ? cacheControlFor(path) : 'no-store');
