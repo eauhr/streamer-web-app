@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import useStore from '@/hooks/useStore';
-import { AUTO_PROVIDER_ORDER, getProvider, parsePlayerMessage } from '@/lib/player';
+import { AUTO_PROVIDER_ORDER, getProvider, parsePlayerMessage, TEEV_PLAYER_COLOR } from '@/lib/player';
 import { continueStore, providerStore, sourceAdvisor } from '@/lib/storage';
 
 export default function Player({ item, season = 1, episode = 1, startAt = 0, autoplay = true, onEnded }) {
@@ -8,7 +8,7 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
   const provider = getProvider(providerId, item.mediaType);
   const isTv = item.mediaType === 'tv';
   const src = useMemo(
-    () => provider.buildUrl({ type: item.mediaType, id: item.id, season, episode, startAt, autoplay }),
+    () => provider.buildUrl({ type: item.mediaType, id: item.id, season, episode, startAt, autoplay, color: TEEV_PLAYER_COLOR }),
     [provider.id, item.id, item.mediaType, season, episode, startAt, autoplay]
   );
   const iframeRef = useRef(null);

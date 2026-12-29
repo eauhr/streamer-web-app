@@ -1,4 +1,6 @@
 // Playback provider configuration. Add another provider here and switch via the Source switcher.
+export const TEEV_PLAYER_COLOR = '#E7FF4F';
+
 const createVidukiProvider = (tier) => ({
   id: `viduki-${tier}`,
   name: `Viduki ${tier}`,
@@ -75,7 +77,7 @@ export const PLAYER_PROVIDERS = {
     buildUrl({ type, id, season = 1, episode = 1, startAt = 0, autoplay = true, color }) {
       const path = type === 'tv' ? `/tv/${id}/${season}/${episode}` : `/movie/${id}`;
       const params = new URLSearchParams();
-      params.set('color', (color || '#E7FF4F').replace('#', ''));
+      params.set('color', (color || TEEV_PLAYER_COLOR).replace('#', ''));
       if (startAt > 0) params.set('progress', String(Math.floor(startAt)));
       if (autoplay) params.set('autoplay', 'true');
       return `${this.origin}${path}?${params.toString()}`;
@@ -151,12 +153,13 @@ export const PLAYER_PROVIDERS = {
     name: 'VidRift',
     origin: 'https://embed.vidrift.net',
     supports: ['movie', 'tv'],
-    buildUrl({ type, id, season = 1, episode = 1, autoplay = true }) {
+    buildUrl({ type, id, season = 1, episode = 1, autoplay = true, color }) {
       const path = type === 'tv'
         ? `/embed/tv/${id}/${season}/${episode}`
         : `/embed/movie/${id}`;
       const params = new URLSearchParams();
       if (!autoplay) params.set('autoplay', '0');
+      if (color) params.set('brandColor', color.replace('#', ''));
       const query = params.toString();
       return `${this.origin}${path}${query ? `?${query}` : ''}`;
     },
@@ -202,7 +205,7 @@ export const PLAYER_PROVIDERS = {
     buildUrl({ type, id, season = 1, episode = 1, startAt = 0, autoplay = true, color }) {
       const path = type === 'tv' ? `/tv/${id}/${season}/${episode}` : `/movie/${id}`;
       const params = new URLSearchParams();
-      params.set('primaryColor', (color || '#E7FF4F').replace('#', ''));
+      params.set('primaryColor', (color || TEEV_PLAYER_COLOR).replace('#', ''));
       params.set('secondaryColor', '8a9a2e');
       params.set('icons', 'vid');
       params.set('title', 'false');

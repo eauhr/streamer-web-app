@@ -14,7 +14,7 @@ export default function ProviderSwitcher({ mediaType, mediaId, className = '' })
           type="button"
           aria-pressed={selected === 'auto'}
           onClick={() => providerStore.set('auto')}
-          className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition ${selected === 'auto' ? 'border-teev-lime bg-teev-lime text-black' : 'border-white/15 text-[#A1A1AA] hover:text-white'}`}
+          className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition ${selected === 'auto' ? 'border-teev-lime bg-teev-lime text-black' : 'border-teev-lime/30 text-[#A1A1AA] hover:border-teev-lime hover:text-teev-lime'}`}
         >
           Auto · best known
         </button>
@@ -35,7 +35,7 @@ export default function ProviderSwitcher({ mediaType, mediaId, className = '' })
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => providerStore.set(id)}
-                      className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition ${isActive ? 'border-teev-lime bg-teev-lime text-black' : 'border-white/15 text-[#A1A1AA] hover:text-white'}`}
+                      className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition ${isActive ? 'border-teev-lime bg-teev-lime text-black' : 'border-teev-lime/30 text-[#A1A1AA] hover:border-teev-lime hover:text-teev-lime'}`}
                     >
                       {provider.name}
                     </button>
