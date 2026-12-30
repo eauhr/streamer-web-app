@@ -2,7 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '@/components/brand/Logo';
 
-const LINKS = ['Terms of Use', 'Privacy Notice', 'Cookies Notice', 'Send us feedback', 'Help'];
+const LINKS = [
+  { label: 'Help & Docs', to: '/docs' },
+  { label: 'Continue Watching', to: '/continue' },
+  { label: 'My List', to: '/list' },
+];
 
 export default function Footer() {
   return (
@@ -10,9 +14,9 @@ export default function Footer() {
       <div className="container-teev flex flex-col items-center gap-6 text-center">
         <Logo size="sm" />
         <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          {LINKS.map((l) => (
-            <Link key={l} to={l === 'Help' ? '/docs' : '#'} className="text-sm text-[#A1A1AA] underline decoration-white/20 underline-offset-4 transition hover:text-white hover:decoration-white/60">
-              {l}
+          {LINKS.map(({ label, to }) => (
+            <Link key={to} to={to} className="text-sm text-[#A1A1AA] underline decoration-white/20 underline-offset-4 transition hover:text-white hover:decoration-white/60">
+              {label}
             </Link>
           ))}
         </nav>
