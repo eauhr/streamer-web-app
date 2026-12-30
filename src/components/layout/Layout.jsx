@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import AdNotice from '@/components/AdNotice';
 
 export default function Layout() {
   const location = useLocation();
@@ -17,6 +18,7 @@ export default function Layout() {
         Skip to content
       </a>
       <Header />
+      <AdNotice />
       <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 focus:outline-none">
         <Outlet />
       </main>
