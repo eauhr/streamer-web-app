@@ -1,6 +1,5 @@
 // Playback provider configuration. Add another provider here and switch via the Source switcher.
 export const TEEV_PLAYER_COLOR = '#E7FF4F';
-const DEFAULT_PLAYER_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';
 
 const createVidukiProvider = (tier) => ({
   id: `viduki-${tier}`,
@@ -24,8 +23,6 @@ export const PLAYER_PROVIDERS = {
     name: 'Peachify',
     origin: 'https://peachify.top',
     originMatch: 'peachify',
-    // Keeps this cross-origin player from opening popups or navigating TeeV away.
-    sandbox: 'allow-scripts allow-same-origin allow-forms allow-presentation',
     supports: ['movie', 'tv'],
     buildUrl({ type, id, season = 1, episode = 1, startAt = 0, autoplay = true, color }) {
       const path = type === 'tv' ? `/embed/tv/${id}/${season}/${episode}` : `/embed/movie/${id}`;
@@ -42,7 +39,6 @@ export const PLAYER_PROVIDERS = {
     name: 'VidNest',
     origin: 'https://vidnest.pro',
     originMatch: 'vidnest',
-    sandbox: 'allow-scripts allow-same-origin allow-forms allow-presentation',
     supports: ['movie', 'tv'],
     buildUrl({ type, id, season = 1, episode = 1, startAt = 0, autoplay = true }) {
       const path = type === 'tv' ? `/tv/${id}/${season}/${episode}` : `/movie/${id}`;
@@ -52,6 +48,21 @@ export const PLAYER_PROVIDERS = {
       if (type === 'tv') params.set('episodes', '1');
       const qs = params.toString();
       return `${this.origin}${path}${qs ? `?${qs}` : ''}`;
+    },
+  },
+  'vidnest-fun': {
+    id: 'vidnest-fun',
+    name: 'VidNest (Fun)',
+    origin: 'https://vidnest.fun',
+    supports: ['movie', 'tv'],
+    buildUrl({ type, id, season = 1, episode = 1, startAt = 0, autoplay = true }) {
+      const path = type === 'tv' ? `/tv/${id}/${season}/${episode}` : `/movie/${id}`;
+      const params = new URLSearchParams();
+      if (autoplay) params.set('autoplay', '1');
+      if (startAt > 0) params.set('startAt', String(Math.floor(startAt)));
+      if (type === 'tv') params.set('episodes', '1');
+      const query = params.toString();
+      return `${this.origin}${path}${query ? `?${query}` : ''}`;
     },
   },
   vidy: {
@@ -134,6 +145,22 @@ export const PLAYER_PROVIDERS = {
       return `${this.origin}${path}`;
     },
   },
+  vidrift: {
+    id: 'vidrift',
+    name: 'VidRift',
+    origin: 'https://embed.vidrift.net',
+    supports: ['movie', 'tv'],
+    buildUrl({ type, id, season = 1, episode = 1, autoplay = true, color }) {
+      const path = type === 'tv'
+        ? `/embed/tv/${id}/${season}/${episode}`
+        : `/embed/movie/${id}`;
+      const params = new URLSearchParams();
+      if (!autoplay) params.set('autoplay', '0');
+      if (color) params.set('brandColor', color.replace('#', ''));
+      const query = params.toString();
+      return `${this.origin}${path}${query ? `?${query}` : ''}`;
+    },
+  },
   vidcore: {
     id: 'vidcore',
     name: 'VidCore',
@@ -189,8 +216,8 @@ export const PLAYER_PROVIDERS = {
 };
 
 export const PROVIDER_GROUPS = [
-  { id: 'original', label: 'Source 1 · Original', providers: ['peachify', 'vidnest', 'vidcore', 'embos', 'vidlink'] },
-  { id: 'added', label: 'Source 2 · Added', providers: ['vidy', 'vidspark', 'viduki-1', 'viduki-2', 'viduki-3', 'viduki-4', 'vidsrc', 'vidup', 'vidfast', 'vidrock'] },
+  { id: 'original', label: 'Source 1 · Original', providers: ['peachify', 'vidnest', 'vidrift', 'vidcore', 'embos', 'vidlink'] },
+  { id: 'added', label: 'Source 2 · Added', providers: ['vidnest-fun', 'vidy', 'vidspark', 'viduki-1', 'viduki-2', 'viduki-3', 'viduki-4', 'vidsrc', 'vidup', 'vidfast', 'vidrock'] },
 ];
 export const PROVIDER_ORDER = PROVIDER_GROUPS.flatMap((group) => group.providers);
 // Peachify is kept as a manual original source, but Auto skips it because it
@@ -199,10 +226,7 @@ export const AUTO_PROVIDER_ORDER = PROVIDER_ORDER.filter((id) => id !== 'peachif
 export const DEFAULT_PROVIDER = 'vidnest';
 export const getProvider = (id, type = null) => {
   const provider = PLAYER_PROVIDERS[id] || PLAYER_PROVIDERS[DEFAULT_PROVIDER];
-  const supported = type && !provider.supports.includes(type) ? PLAYER_PROVIDERS[DEFAULT_PROVIDER] : provider;
-  return supported.sandbox === null || supported.sandbox
-    ? supported
-    : { ...supported, sandbox: DEFAULT_PLAYER_SANDBOX };
+  return type && !provider.supports.includes(type) ? PLAYER_PROVIDERS[DEFAULT_PROVIDER] : provider;
 };
 
 // Normalizes player postMessage payloads across providers:

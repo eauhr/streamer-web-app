@@ -83,10 +83,17 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
         ref={iframeRef}
         src={src}
         title={`${item.title}${isTv ? ` season ${season} episode ${episode}` : ''} player`}
-        sandbox={provider.sandbox}
         allow={provider.allow || 'autoplay; fullscreen; picture-in-picture; encrypted-media'}
         allowFullScreen
         referrerPolicy="origin"
+        onLoad={() => {
+          if (provider.id === 'vidrift' && position.current.seconds > 0) {
+            iframeRef.current?.contentWindow?.postMessage(
+              { type: 'vidrift:resume', currentTime: position.current.seconds },
+              provider.origin
+            );
+          }
+        }}
         onError={() => sourceAdvisor.report(item.mediaType, item.id, provider.id, 'unavailable')}
         className="absolute inset-0 h-full w-full"
       />
