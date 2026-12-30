@@ -1,4 +1,4 @@
-import { cacheControlFor, fetchTmdbUpstream, getProxyPath, isAllowedTmdbPath } from './proxy.js';
+import { cacheControlFor, fetchTmdbUpstream, getProxyPath, isAllowedTmdbPath } from '../_lib/proxy.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {

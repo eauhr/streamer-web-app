@@ -15,7 +15,7 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
   onEndedRef.current = onEnded;
   const src = useMemo(
     () => provider.buildUrl({ type: item.mediaType, id: item.id, season, episode, startAt: positionSeconds, autoplay, color: TEEV_PLAYER_COLOR }),
-    [provider.id, item.id, item.mediaType, season, episode, positionSeconds, autoplay]
+    [provider.id, positionKey, autoplay]
   );
   const iframeRef = useRef(null);
   const state = useRef({ watched: startAt, duration: 0, lastSave: 0, ended: false, sourceReported: false });
@@ -87,14 +87,6 @@ export default function Player({ item, season = 1, episode = 1, startAt = 0, aut
         allow={provider.allow || 'autoplay; fullscreen; picture-in-picture; encrypted-media'}
         allowFullScreen
         referrerPolicy="origin"
-        onLoad={() => {
-          if (provider.id === 'vidrift' && position.current.seconds > 0) {
-            iframeRef.current?.contentWindow?.postMessage(
-              { type: 'vidrift:resume', currentTime: position.current.seconds },
-              provider.origin
-            );
-          }
-        }}
         onError={() => sourceAdvisor.report(item.mediaType, item.id, provider.id, 'unavailable')}
         className="absolute inset-0 h-full w-full"
       />

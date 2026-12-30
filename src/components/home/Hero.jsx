@@ -1,28 +1,40 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Info, Play, Star } from 'lucide-react';
+import { Info, Pause, Play, Star } from 'lucide-react';
 import { backdropUrl, detailsHref, formatRating, posterUrl, releaseYear, typeLabel } from '@/lib/tmdb';
 
 export default function Hero({ items = [] }) {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (reduce || items.length < 2) return;
+    if (reduce || paused || hovered || focusWithin || items.length < 2) return;
     const t = setInterval(() => setIndex((i) => (i + 1) % items.length), 9000);
     return () => clearInterval(t);
-  }, [items.length, reduce]);
+  }, [items.length, reduce, paused, hovered, focusWithin]);
 
   const item = items[index];
   if (!item) return <div className="h-[72vh] min-h-[520px] animate-pulse bg-[#111111]" />;
 
   return (
-    <section aria-label="Featured title" className="relative h-[76vh] min-h-[540px] max-h-[860px] w-full overflow-hidden bg-black">
+    <section
+      aria-label="Featured titles"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocusWithin(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
+      }}
+      className="relative h-[76vh] min-h-[540px] max-h-[860px] w-full overflow-hidden bg-black"
+    >
       <AnimatePresence initial={false}>
         <motion.img
           key={item.id}
-          src={backdropUrl(item.backdropPath, 'original') || posterUrl(item.posterPath, 'original')}
+          src={backdropUrl(item.backdropPath, 'w1280') || posterUrl(item.posterPath, 'w780')}
           alt=""
           initial={{ opacity: 0, scale: 1.02 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -53,6 +65,31 @@ export default function Hero({ items = [] }) {
           </motion.div>
         </AnimatePresence>
       </div>
+      {items.length > 1 && (
+        <div className="absolute bottom-5 right-5 z-10 flex items-center gap-2 rounded-full border border-white/15 bg-black/55 px-3 py-2 backdrop-blur sm:bottom-8 sm:right-8">
+          <div className="flex items-center gap-1.5" role="group" aria-label="Choose featured title">
+            {items.map((featured, dotIndex) => (
+              <button
+                key={`${featured.mediaType}:${featured.id}`}
+                type="button"
+                aria-label={`Show featured title ${dotIndex + 1}: ${featured.title}`}
+                aria-current={index === dotIndex ? 'true' : undefined}
+                onClick={() => setIndex(dotIndex)}
+                className={`h-2.5 rounded-full transition-all ${index === dotIndex ? 'w-6 bg-teev-lime' : 'w-2.5 bg-white/50 hover:bg-white'}`}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label={paused ? 'Resume featured titles' : 'Pause featured titles'}
+            aria-pressed={paused}
+            onClick={() => setPaused((value) => !value)}
+            className="ml-1 rounded-full p-1.5 text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teev-lime"
+          >
+            {paused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

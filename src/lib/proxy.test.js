@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTmdbUrl, isAllowedTmdbPath } from './proxy.js';
+import { buildTmdbUrl, isAllowedTmdbPath } from '../../api/_lib/proxy.js';
 
 describe('TMDB proxy allowlist', () => {
   it('accepts the catalog endpoints used by TeeV', () => {

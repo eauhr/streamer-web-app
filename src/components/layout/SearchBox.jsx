@@ -23,9 +23,16 @@ export default function SearchBox({ className = '', autoFocus = false, large = f
   }, [debounced]);
 
   const onChange = (e) => { touched.current = true; setValue(e.target.value); };
+  const onSubmit = (event) => {
+    event.preventDefault();
+    const query = value.trim();
+    touched.current = false;
+    if (query) navigate(`/search?q=${encodeURIComponent(query)}`, { replace: location.pathname === '/search' });
+    else if (location.pathname === '/search') navigate('/search', { replace: true });
+  };
 
   return (
-    <form role="search" onSubmit={(e) => e.preventDefault()} className={`relative ${className}`}>
+    <form role="search" onSubmit={onSubmit} className={`relative ${className}`}>
       <Search aria-hidden="true" className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] ${large ? 'h-5 w-5' : 'h-4 w-4'}`} />
       <input
         type="search"

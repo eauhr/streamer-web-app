@@ -1,10 +1,13 @@
 import React from 'react';
 import useStore from '@/hooks/useStore';
-import { AUTO_PROVIDER_ORDER, PROVIDER_GROUPS, getProvider } from '@/lib/player';
+import { AUTO_PROVIDER_ORDER, PROVIDER_GROUPS, PROVIDER_ORDER, getProvider } from '@/lib/player';
 import { providerStore, sourceAdvisor } from '@/lib/storage';
 
 export default function ProviderSwitcher({ mediaType, mediaId, className = '' }) {
-  const selected = useStore(() => providerStore.get(), []);
+  const selected = useStore(() => {
+    const stored = providerStore.get();
+    return stored === 'auto' || PROVIDER_ORDER.includes(stored) ? stored : 'auto';
+  }, []);
   const active = useStore(() => providerStore.getForTitle(mediaType, mediaId, AUTO_PROVIDER_ORDER), [mediaType, mediaId]);
   const report = (kind) => sourceAdvisor.report(mediaType, mediaId, active, kind);
   return (

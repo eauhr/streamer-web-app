@@ -73,7 +73,9 @@ export const providerStore = {
   get: () => safeStorageRead('sessionStorage', KEYS.provider) || safeStorageRead('localStorage', KEYS.provider) || 'auto',
   getForTitle: (type, id, providerIds) => {
     const selected = safeStorageRead('sessionStorage', KEYS.provider) || safeStorageRead('localStorage', KEYS.provider) || 'auto';
-    return selected === 'auto' ? sourceAdvisor.getBest(type, id, providerIds) : selected;
+    return selected === 'auto' || !providerIds.includes(selected)
+      ? sourceAdvisor.getBest(type, id, providerIds)
+      : selected;
   },
   set: (id) => {
     try { window.sessionStorage.setItem(KEYS.provider, id); } catch { return false; }

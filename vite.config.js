@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { fileURLToPath } from 'node:url'
-import { cacheControlFor, fetchTmdbUpstream, getProxyPath, isAllowedTmdbPath } from './api/tmdb/proxy.js'
+import { cacheControlFor, fetchTmdbUpstream, getProxyPath, isAllowedTmdbPath } from './api/_lib/proxy.js'
 
 const srcDirectory = fileURLToPath(new URL('./src', import.meta.url));
 
